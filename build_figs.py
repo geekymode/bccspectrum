@@ -33,6 +33,8 @@ out = HERE / "fig_standalone"
 for m in re.finditer(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", src, re.S):
     label = re.search(r"\\label\{(fig:[^}]+)\}", src[m.end():]).group(1)
     name = NAMES[label]
+    if name == "fig_qam":      # keep the original fig_qam.png; do not regenerate this figure
+        continue
     body = m.group(0).replace("fill=white", "fill=tuftebg").replace(r"\textwidth", r"\linewidth")
     # Web version: legends go below the axes so they never cover the curves
     body = re.sub(r"at=\{\(0\.\d+,0\.\d+\)\},anchor=(south west|north east),\s*draw=gray!60,fill=tuftebg,inner sep=3pt,row sep=-1pt",
