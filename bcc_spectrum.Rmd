@@ -6,7 +6,6 @@ author: |
 date: ""
 output:
   tufte::tufte_html:
-    tufte_variant: "envisioned"
     number_sections: true
     toc: true
     self_contained: true
@@ -71,22 +70,22 @@ fig_dir <- "fig_standalone"
 ```{r abstract-html, results='asis', eval=is_html}
 cat('<div class="abstract">
 <p><strong>Abstract.</strong>
-Binary convolutional coding (BCC) has been a cornerstone of the IEEE 802.11 wireless LAN standard
-since its inception, and it remains relevant today across the full generational arc from legacy
-802.11a/g through Wi-Fi 6 (802.11ax) and into the forthcoming Wi-Fi 8 (802.11bn).
-Although LDPC codes now dominate high-throughput applications, BCC is mandatory for backward
-compatibility and continues to serve as the <em>default</em> FEC scheme in 20 MHz-only devices,
-IoT nodes, and other cost-sensitive deployments where LDPC decoder complexity is prohibitive.
-BCC at rate 1/2 is the coding scheme used throughout the packet preamble in every 802.11-compliant
-frame. The new <em>Enhanced Long Range</em> (ELR) packet format in 802.11bn also mandates
-rate-1/2 BCC for the data portion, reinforcing its continued importance.</p>
-<p>The performance of BCC under Viterbi decoding is governed by the <em>distance spectrum</em>
+Binary convolutional coding (BCC) has been part of the IEEE 802.11 wireless LAN standard
+since 802.11a and is used in every generation through Wi-Fi 6 (802.11ax) and the
+forthcoming Wi-Fi 8 (802.11bn).
+LDPC codes are used in most high-throughput modes, but BCC is mandatory for backward
+compatibility and is the default FEC scheme in 20 MHz-only devices, IoT nodes, and other
+low-cost devices that do not implement an LDPC decoder.
+Rate-1/2 BCC is the coding scheme used in the packet preamble of every 802.11 frame.
+The <em>Enhanced Long Range</em> (ELR) packet format in 802.11bn also uses rate-1/2 BCC
+for the data portion.</p>
+<p>The performance of BCC under Viterbi decoding is determined by the <em>distance spectrum</em>
 {(&alpha;<sub>d</sub>, &beta;<sub>d</sub>)}<sub>d &ge; d<sub>free</sub></sub>.
 This note explains how to compute that spectrum exactly for the IEEE 802.11 mother code
 (rate 1/2, K=7, generators 133<sub>8</sub>/171<sub>8</sub>) and its three standard punctured
 derivatives (rates 2/3, 3/4, 5/6). Union-bound BEP and FER curves are derived for AWGN
 with BPSK/QPSK and Gray-coded M-QAM and validated against Monte Carlo simulation.
-Python, Julia, and C++ implementations are openly available at
+Python, Julia, and C++ implementations are available at
 <a href="https://github.com/geekymode/bcc_spectrum">github.com/geekymode/bcc_spectrum</a>.</p>
 </div>')
 ```
@@ -94,48 +93,43 @@ Python, Julia, and C++ implementations are openly available at
 ```{=latex}
 \begin{abstract}
 \noindent
-Binary convolutional coding (BCC) has been a cornerstone of the IEEE~802.11
-wireless LAN standard since its inception, and it remains relevant today across
-the full generational arc from the legacy \mbox{802.11a/g} through Wi-Fi~6
-(802.11ax) and into the forthcoming Wi-Fi~8 (802.11bn) \citep{ieee80211,ieee80211bn}.
-Although LDPC codes now dominate high-throughput applications, BCC is mandatory
-for backward compatibility and continues to serve as the \emph{default} FEC scheme
-in bandwidth-constrained and cost-sensitive deployments: 20\,MHz-only devices,
-Internet-of-Things nodes, and other implementations where LDPC decoder complexity
-is prohibitive. BCC at rate~$\nicefrac{1}{2}$ is the coding scheme used throughout
-the packet preamble in every IEEE~802.11-compliant frame. The new \emph{Enhanced
-Long Range} (ELR) packet format in 802.11bn mandates rate-$\nicefrac{1}{2}$ BCC
-for the data portion, reinforcing its continued importance \citep{ieee80211bn}.
+Binary convolutional coding (BCC) has been part of the IEEE~802.11 wireless LAN
+standard since \mbox{802.11a} and is used in every generation through Wi-Fi~6
+(802.11ax) and the forthcoming Wi-Fi~8 (802.11bn) \citep{ieee80211,ieee80211bn}.
+LDPC codes are used in most high-throughput modes, but BCC is mandatory for
+backward compatibility and is the default FEC scheme in 20\,MHz-only devices,
+Internet-of-Things nodes, and other low-cost devices that do not implement an
+LDPC decoder. Rate-$\nicefrac{1}{2}$ BCC is the coding scheme used in the
+packet preamble of every IEEE~802.11 frame. The \emph{Enhanced Long Range} (ELR)
+packet format in 802.11bn also uses rate-$\nicefrac{1}{2}$ BCC for the data
+portion \citep{ieee80211bn}.
 
-The performance of BCC under Viterbi decoding is governed by the \emph{distance
+The performance of BCC under Viterbi decoding is determined by the \emph{distance
 spectrum} $\{(\alpha_d,\beta_d)\}_{d\geq d_\mathrm{free}}$ \citep{lin04,viterbi67}.
 This note explains how to compute that spectrum exactly for the IEEE~802.11 mother
 code (rate~$\nicefrac{1}{2}$, $K=7$, generators $\oct{133}$/$\oct{171}$) and its
 three standard punctured derivatives (rates $\nicefrac{2}{3}$, $\nicefrac{3}{4}$,
 $\nicefrac{5}{6}$) \citep{cain79,hagenauer88}. Union-bound BEP and FER curves are
 derived for AWGN with BPSK/QPSK and Gray-coded $M$-QAM modulation and validated
-against Monte Carlo simulation. Python, Julia, and C++ implementations are openly
+against Monte Carlo simulation. Python, Julia, and C++ implementations are
 available at \citep{bcc_github}.
 \end{abstract}
 ```
 
 # Introduction
 
-Despite the ubiquity of BCC in deployed IEEE 802.11 systems, a recurring obstacle
-when analysing or benchmarking its performance is the absence of a self-contained,
-publicly accessible resource that derives the distance spectrum from first principles
-and connects it cleanly to BER and FER bounds. Existing textbook treatments
-[@lin04; @proakis01; @viterbi79] cover the theory at varying levels of generality
-but do not provide spectrum tables, working code, or simulation-validated bound
-curves specific to the 802.11 puncture schedules. Standards documents [@ieee80211]
-state the generator polynomials and puncture matrices but say nothing about
-performance analysis.
+BCC is used in all deployed IEEE 802.11 systems, but there is no single public
+reference that derives its distance spectrum and relates it to BER and FER bounds.
+Textbooks [@lin04; @proakis01; @viterbi79] cover the theory but do not give
+spectrum tables, code, or bound curves checked against simulation for the 802.11
+puncture patterns. The standard [@ieee80211] specifies the generator polynomials
+and puncture matrices but does not cover performance analysis.
 
-This report attempts to fill that gap. The distance spectrum for each of the four
-standard rates is tabulated exactly; union-bound BEP and FER curves are derived and
-cross-validated against Monte Carlo simulation for both QPSK and 256-QAM; and the
-complete computational procedure is documented in pseudocode and three reference
-implementations (Python, Julia, C++). The source code is freely available at
+This report gives the exact distance spectrum for each of the four standard rates.
+It derives union-bound BEP and FER curves and compares them with Monte Carlo
+simulation for QPSK and 256-QAM. The computation is described in pseudocode and
+in three reference implementations (Python, Julia, C++). The source code is
+available at
 <https://github.com/geekymode/bcc_spectrum> [@bcc_github].
 
 # The Mother Code
@@ -147,8 +141,8 @@ encoder [@forney70] with generator polynomials
 $$g_1 = 133_8 = (1,0,1,1,0,1,1), \qquad g_2 = 171_8 = (1,1,1,1,0,0,1).$$
 In polynomial form, with $D$ the unit-delay operator,
 $$g_1(D)=1+D^2+D^3+D^5+D^6, \qquad g_2(D)=1+D+D^2+D^3+D^6.$$
-These generators were identified by Odenwalder [@odenwalder70] as maximising free
-distance at rate $\frac{1}{2}$, $K=7$, standardised by CCSDS [@ccsds], and
+These generators were identified by Odenwalder [@odenwalder70] as maximizing free
+distance at rate $\frac{1}{2}$, $K=7$, standardized by CCSDS [@ccsds], and
 adopted in IEEE 802.11 [@ieee80211]. At each clock cycle the encoder reads one
 input bit $u_n$, shifts it into a 6-stage register, and XORs selected taps to
 produce two output bits $(v_n^{(1)}, v_n^{(2)})$.
@@ -246,10 +240,10 @@ knitr::include_graphics(file.path(fig_dir, "fig_trellis.png"))
 
 Higher code rates are obtained by *puncturing*: periodically deleting output bits before
 transmission [@cain79; @yasuda84; @hagenauer88]. A binary *puncture matrix* $\mathbf{P}$
-specifies which bits survive (1 = transmit, 0 = delete). The serialised mask $\mathbf{p}$
+specifies which bits survive (1 = transmit, 0 = delete). The serialized mask $\mathbf{p}$
 is read column-by-column.
 
-## Rate $\frac{1}{2}$ — unpunctured
+## Rate $\frac{1}{2}$ (unpunctured)
 
 $$\mathbf{P}_{1/2}=\begin{pmatrix}1\\1\end{pmatrix},\quad\mathbf{p}=(1,1).$$
 
@@ -347,7 +341,7 @@ knitr::kable(df,
   booktabs=TRUE, align=c("r",rep("r",8)))
 ```
 
-The union bound is loose at low SNR but tightens rapidly in the waterfall region
+The union bound is loose at low SNR and becomes tight as the SNR increases
 [@forney73]. The rate-1/2 code provides roughly 4--5 dB coding gain at
 $P_b=10^{-5}$ [@heller71; @proakis01]. Figure \ref{fig:ber_fer} shows both bounds.
 
@@ -653,8 +647,8 @@ all three implementations.
 The **augmented-trellis first-return series expansion** combines three ideas.
 *Augmented trellis*: the encoder state is extended by a puncture-phase coordinate
 [@hagenauer88; @yasuda84], converting a phase-dependent problem into a time-invariant graph.
-*First-return*: only paths from START back to START are enumerated — exactly the error events
-entering Viterbi's union bound [@viterbi67].
+*First-return*: only paths from START back to START are enumerated. These are the error
+events in Viterbi's union bound [@viterbi67].
 *Series expansion*: the Neumann series $(I-Q)^{-1}=\sum_k Q^k$ avoids explicit matrix
 inversion [@lin04; @blahut83].
 
@@ -666,12 +660,12 @@ established by Odenwalder [@odenwalder70] and documented by Heller & Jacobs [@he
 
 # Spectrum Toolkit {-}
 
-Three independent implementations, all producing bit-identical results.  
+Three independent implementations produce identical results.  
 Source: <https://github.com/geekymode/bcc_spectrum> [@bcc_github].
 
-- `python/bcc_spectrum.py` — Pure Python 3, stdlib only.
-- `julia/bcc_spectrum.jl` — Julia with typed dicts and in-place polynomial arithmetic.
-- `cpp/bcc_spectrum.cpp` + `bcc_spectrum.h` — C++17 library with command-line driver.
+- `python/bcc_spectrum.py`: pure Python 3, stdlib only.
+- `julia/bcc_spectrum.jl`: Julia with typed dicts and in-place polynomial arithmetic.
+- `cpp/bcc_spectrum.cpp` + `bcc_spectrum.h`: C++17 library with command-line driver.
 
 ## Python {-}
 
