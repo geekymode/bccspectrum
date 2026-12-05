@@ -34,3 +34,18 @@
 /* The Julia listing may run into the margin so that no line is clipped */
 #julia-program pre { width: 90%; }
 #julia-program pre > code { width: 100%; }
+
+/* Figure captions sit directly under the figure instead of in the margin,
+   where the margin references could push them away from the figure */
+div.figure { display: flex; flex-direction: column-reverse; width: 55%; margin: 1.5rem 0 2rem; }
+div.figure img { display: block; }
+div.figure p.caption.marginnote {
+  float: none;
+  clear: none;
+  display: block;
+  width: 100%;
+  margin: 0.6rem 0 0;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+@media (max-width: 760px) { div.figure { width: 100%; } }

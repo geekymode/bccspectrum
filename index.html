@@ -133,6 +133,19 @@ line-height: inherit;
 
 #julia-program pre { width: 90%; }
 #julia-program pre > code { width: 100%; }
+
+div.figure { display: flex; flex-direction: column-reverse; width: 55%; margin: 1.5rem 0 2rem; }
+div.figure img { display: block; }
+div.figure p.caption.marginnote {
+float: none;
+clear: none;
+display: block;
+width: 100%;
+margin: 0.6rem 0 0;
+font-size: 1.1rem;
+line-height: 1.4;
+}
+@media (max-width: 760px) { div.figure { width: 100%; } }
 </style>
 
 
@@ -433,7 +446,7 @@ The <em>union-bound bit-error probability</em> is <span class="citation">(<label
 </table>
 <p>The union bound is loose at low SNR and becomes tight as the SNR increases
 <span class="citation">(<label for="tufte-mn-25" class="margin-toggle">&#8853;</label><input type="checkbox" id="tufte-mn-25" class="margin-toggle">Forney Jr. 1973<span class="marginnote">Forney Jr., G. D. 1970. <span>“Convolutional Codes <span>I</span>: Algebraic Structure.”</span> <em>IEEE Transactions on Information Theory</em> 16 (6): 720–38. 1973. <span>“The <span>Viterbi</span> Algorithm.”</span> <em>Proceedings of the IEEE</em> 61 (3): 268–78.</span>)</span>. The rate-1/2 code provides roughly 4–5 dB coding gain at
-<span class="math inline">\(P_b=10^{-5}\)</span> <span class="citation">(<label for="tufte-mn-26" class="margin-toggle">&#8853;</label><input type="checkbox" id="tufte-mn-26" class="margin-toggle">Heller and Jacobs 1971<span class="marginnote">Heller, J. A., and I. M. Jacobs. 1971. <span>“Viterbi Decoding for Satellite and Space Communication.”</span> <em>IEEE Transactions on Communication Technology</em> 19: 835–48.</span>; <label for="tufte-mn-27" class="margin-toggle">&#8853;</label><input type="checkbox" id="tufte-mn-27" class="margin-toggle">Proakis 2001<span class="marginnote">Proakis, J. G. 2001. <em>Digital Communications</em>. 4th ed. New York, NY, USA: McGraw-Hill.</span>)</span>. Figure <span class="math inline">\(\ref{fig:ber_fer}\)</span> shows both bounds.</p>
+<span class="math inline">\(P_b=10^{-5}\)</span> <span class="citation">(<label for="tufte-mn-26" class="margin-toggle">&#8853;</label><input type="checkbox" id="tufte-mn-26" class="margin-toggle">Heller and Jacobs 1971<span class="marginnote">Heller, J. A., and I. M. Jacobs. 1971. <span>“Viterbi Decoding for Satellite and Space Communication.”</span> <em>IEEE Transactions on Communication Technology</em> 19: 835–48.</span>; <label for="tufte-mn-27" class="margin-toggle">&#8853;</label><input type="checkbox" id="tufte-mn-27" class="margin-toggle">Proakis 2001<span class="marginnote">Proakis, J. G. 2001. <em>Digital Communications</em>. 4th ed. New York, NY, USA: McGraw-Hill.</span>)</span>. The figure below shows both bounds together with simulation results.</p>
 <div class="figure">
 <p class="caption marginnote shownote">
 BEP (left) and FER (right, K=1024) union bounds with simulation markers for all four IEEE 802.11 BCC rates over AWGN/QPSK. Lines: bounds (30 terms); dot-dashed+markers: Monte Carlo. Dotted black: uncoded BPSK.
