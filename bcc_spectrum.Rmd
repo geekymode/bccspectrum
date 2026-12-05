@@ -8,6 +8,7 @@ output:
   tufte::tufte_html:
     number_sections: true
     toc: true
+    toc_depth: 1
     css: margin-toc.css
     self_contained: true
   tufte::tufte_handout:
