@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the HTML figures (transparent SVG) from the TikZ blocks in bcc_spectrum.Rmd.
 
-Usage: python3 build_figs.py      (needs pdflatex and pdftocairo)
+Usage: python3 build_figs.py      (needs pdflatex, pdftocairo and ImageMagick)
 Each tikzpicture in the Rmd is compiled as a standalone page and written to
 fig_standalone/<name>.svg. White fills are replaced by the Tufte page color, and plot legends are
 moved below the axes.
@@ -42,11 +42,23 @@ def compile_svg(name, body, preamble_extra=""):
         subprocess.run(["pdftocairo", "-svg", "f.pdf", str(out / f"{name}.svg")], cwd=t, check=True)
     print("built", name)
 
-# M-QAM plot: the TikZ file is used as is (same data and layout as the PDF report);
-# only the canvas is transparent and the legend boxes take the page color.
+# M-QAM plot: the TikZ file (verbatim from the arXiv source) is compiled as is and
+# rasterized to PNG on the Tufte page color, at the size of the original web figure.
+def compile_png(name, body, width_cm=19.5, dpi=300):
+    with tempfile.TemporaryDirectory() as tmp:
+        t = pathlib.Path(tmp)
+        (t / "f.tex").write_text(PREAMBLE + r"\setlength{\linewidth}{%gcm}" % width_cm + "\n" + body + "\n\\end{document}\n")
+        r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "f.tex"], cwd=t, capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit(f"{name}: pdflatex failed\n{r.stdout[-1500:]}")
+        subprocess.run(["pdftocairo", "-png", "-r", str(dpi), "-singlefile", "f.pdf", "f"], cwd=t, check=True)
+        subprocess.run(["magick", "f.png", "-background", "#fffff8", "-alpha", "remove", "-alpha", "off", "-strip",
+                        str(out / f"{name}.png")], cwd=t, check=True)
+    print("built", name)
+
 qam = (out / "fig_qam_tikz.tex").read_text()
-compile_svg("fig_qam", qam.replace("fill=white", "fill=tuftebg").replace(r"\textwidth", r"\linewidth"),
-            preamble_extra="\\usepackage{mathpazo}\n")
+compile_png("fig_qam", qam.replace("fill=white", "fill=tuftebg").replace(r"\textwidth", r"\linewidth"))
+
 for m in re.finditer(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", src, re.S):
     label = re.search(r"\\label\{(fig:[^}]+)\}", src[m.end():]).group(1)
     name = NAMES[label]
