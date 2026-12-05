@@ -349,7 +349,7 @@ The union bound is loose at low SNR and becomes tight as the SNR increases
 $P_b=10^{-5}$ [@heller71; @proakis01]. Figure \ref{fig:ber_fer} shows both bounds.
 
 ```{r fig-berfer, fig.cap="BEP (left) and FER (right, K=1024) union bounds with simulation markers for all four IEEE 802.11 BCC rates over AWGN/QPSK. Lines: bounds (30 terms); dot-dashed+markers: Monte Carlo. Dotted black: uncoded BPSK.", eval=is_html, out.width="100%"}
-knitr::include_graphics(file.path(fig_dir, "fig_berferfull.svg"))
+knitr::include_graphics(file.path(fig_dir, "fig_berferfull.png"))
 ```
 
 ```{=latex}
