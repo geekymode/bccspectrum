@@ -51,7 +51,7 @@ def compile_png(name, body, width_cm=19.5, dpi=300):
         r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "f.tex"], cwd=t, capture_output=True, text=True)
         if r.returncode:
             raise SystemExit(f"{name}: pdflatex failed\n{r.stdout[-1500:]}")
-        subprocess.run(["pdftocairo", "-png", "-r", str(dpi), "-singlefile", "f.pdf", "f"], cwd=t, check=True)
+        subprocess.run(["pdftocairo", "-png", "-transp", "-r", str(dpi), "-singlefile", "f.pdf", "f"], cwd=t, check=True)
         subprocess.run(["magick", "f.png", "-background", "#fffff8", "-alpha", "remove", "-alpha", "off", "-strip",
                         str(out / f"{name}.png")], cwd=t, check=True)
     print("built", name)
