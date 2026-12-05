@@ -50,7 +50,7 @@ compile_svg("fig_qam", qam.replace("fill=white", "fill=tuftebg").replace(r"\text
 for m in re.finditer(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", src, re.S):
     label = re.search(r"\\label\{(fig:[^}]+)\}", src[m.end():]).group(1)
     name = NAMES[label]
-    if name == "fig_berferfull":      # data plot: keep the original PNG, never regenerate
+    if name == "fig_berferfull":      # data plot: original PNG with only its white background tinted to #fffff8; never regenerate
         continue
     if name == "fig_qam":             # data plot: built below from fig_standalone/fig_qam_tikz.tex
         continue
