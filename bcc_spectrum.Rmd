@@ -65,7 +65,7 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 library(knitr)
 is_pdf  <- knitr::is_latex_output()
 is_html <- knitr::is_html_output()
-# Path to pre-rendered figure PNGs (relative to this Rmd)
+# Path to pre-rendered figure SVGs (relative to this Rmd); rebuild with build_figs.py
 fig_dir <- "fig_standalone"
 ```
 
@@ -150,7 +150,7 @@ input bit $u_n$, shifts it into a 6-stage register, and XORs selected taps to
 produce two output bits $(v_n^{(1)}, v_n^{(2)})$.
 
 ```{r fig-encoder, fig.cap="IEEE 802.11 K=7 BCC shift-register encoder. Each D box is a unit-delay; ⊕ is mod-2 addition. The g₁=133₈ XOR chain runs above (taps 0,2,3,5,6); g₂=171₈ runs below (taps 0,1,2,3,6).", eval=is_html, out.width="100%"}
-knitr::include_graphics(file.path(fig_dir, "fig_encoder.png"))
+knitr::include_graphics(file.path(fig_dir, "fig_encoder.svg"))
 ```
 
 ```{=latex}
@@ -205,7 +205,7 @@ $$\sigma'=\bigl((\sigma\ll 1)\;\&\;\texttt{0x3F}\bigr)\;|\;u, \qquad
 The trellis [@forney73] has 64 states, each with two outgoing branches.
 
 ```{r fig-trellis, fig.cap="Rate-1/2 trellis, 4 lowest states over n=0,…,7. Blue solid: u=0; red dashed: u=1. Edge labels (v⁽¹⁾v⁽²⁾) shown at first transition only.", eval=is_html, out.width="100%"}
-knitr::include_graphics(file.path(fig_dir, "fig_trellis.png"))
+knitr::include_graphics(file.path(fig_dir, "fig_trellis.svg"))
 ```
 
 ```{=latex}
@@ -215,23 +215,24 @@ knitr::include_graphics(file.path(fig_dir, "fig_trellis.png"))
   snode/.style={circle,draw,thick,minimum size=0.28cm,font=\tiny,inner sep=0pt},
   e0/.style={->,>=Stealth,thick,draw=tufteblue},
   e1/.style={->,>=Stealth,thick,draw=tuftered,dashed},
-  lbl/.style={font=\tiny,fill=white,inner sep=1pt}]
+  lbl/.style={font=\tiny,inner sep=1.5pt}]
 \foreach \t in {0,1,...,7}{\foreach \s in {0,1,2,3}{
   \node[snode](N\t\s)at(\t*2.1,-\s*1.15){};}\node[above,font=\scriptsize]at(\t*2.1,0.42){$n{=}\t$};}
 \foreach \s/\lbl in {0/00,1/01,2/10,3/11}{
   \node[left=0.18cm of N0\s,font=\scriptsize]{$\sigma{=}\lbl$};
   \node[right=0.18cm of N7\s,font=\scriptsize]{$\lbl$};}
-\draw[e0](N00)to node[lbl,above,sloped]{00}(N10);\draw[e1](N00)to node[lbl,below,sloped]{11}(N12);
-\draw[e0](N01)to node[lbl,above,sloped]{11}(N10);\draw[e1](N01)to node[lbl,below,sloped]{00}(N12);
-\draw[e0](N02)to node[lbl,above,sloped]{10}(N11);\draw[e1](N02)to node[lbl,below,sloped]{01}(N13);
-\draw[e0](N03)to node[lbl,above,sloped]{01}(N11);\draw[e1](N03)to node[lbl,below,sloped]{10}(N13);
+\draw[e0](N00)to node[lbl,above,sloped,pos=0.5]{00}(N10);\draw[e1](N00)to node[lbl,above,sloped,pos=0.15]{11}(N12);
+\draw[e0](N01)to node[lbl,above,sloped,pos=0.65]{11}(N10);\draw[e1](N01)to node[lbl,below,sloped,pos=0.25]{00}(N12);
+\draw[e0](N02)to node[lbl,above,sloped,pos=0.25]{10}(N11);\draw[e1](N02)to node[lbl,below,sloped,pos=0.65]{01}(N13);
+\draw[e0](N03)to node[lbl,above,sloped,pos=0.12]{01}(N11);\draw[e1](N03)to node[lbl,below,sloped,pos=0.5]{10}(N13);
 \foreach \t in {1,2,...,6}{\pgfmathtruncatemacro{\tn}{\t+1}
   \draw[e0](N\t0)--(N\tn0);\draw[e1](N\t0)--(N\tn2);
   \draw[e0](N\t1)--(N\tn0);\draw[e1](N\t1)--(N\tn2);
   \draw[e0](N\t2)--(N\tn1);\draw[e1](N\t2)--(N\tn3);
   \draw[e0](N\t3)--(N\tn1);\draw[e1](N\t3)--(N\tn3);}
-\node[font=\scriptsize,anchor=west]at(0.0,-5.0){%
-  \textcolor{tufteblue}{---}\;$u=0$\quad\textcolor{tuftered}{--}\;$u=1$\quad Labels at $n{=}0$: $(v^{(1)}v^{(2)})$};
+\draw[e0,-](0.0,-4.3)--(0.7,-4.3)node[right,font=\scriptsize,text=black]{$u=0$};
+\draw[e1,-](2.1,-4.3)--(2.8,-4.3)node[right,font=\scriptsize,text=black]{$u=1$};
+\node[font=\scriptsize,anchor=west]at(4.2,-4.3){Labels at $n{=}0$: $(v^{(1)}v^{(2)})$};
 \end{tikzpicture}
 \caption{Rate-$\frac{1}{2}$ trellis, 4 states, $n=0,\ldots,7$. Blue: $u=0$; red dashed: $u=1$.}
 \label{fig:trellis}
@@ -273,7 +274,7 @@ knitr::kable(df, col.names=c("Rate","Mask **p**","L","d_free"),
 ```
 
 ```{r fig-puncture, fig.cap="Rate-3/4 mask 111001 over two periods. Solid border: transmitted. Dashed: deleted.", eval=is_html, out.width="100%"}
-knitr::include_graphics(file.path(fig_dir, "fig_puncture.png"))
+knitr::include_graphics(file.path(fig_dir, "fig_puncture.svg"))
 ```
 
 ```{=latex}
@@ -348,7 +349,7 @@ The union bound is loose at low SNR and becomes tight as the SNR increases
 $P_b=10^{-5}$ [@heller71; @proakis01]. Figure \ref{fig:ber_fer} shows both bounds.
 
 ```{r fig-berfer, fig.cap="BEP (left) and FER (right, K=1024) union bounds with simulation markers for all four IEEE 802.11 BCC rates over AWGN/QPSK. Lines: bounds (30 terms); dot-dashed+markers: Monte Carlo. Dotted black: uncoded BPSK.", eval=is_html, out.width="100%"}
-knitr::include_graphics(file.path(fig_dir, "fig_berferfull.png"))
+knitr::include_graphics(file.path(fig_dir, "fig_berferfull.svg"))
 ```
 
 ```{=latex}
@@ -433,7 +434,7 @@ Substituting $\Delta_M$ into the BPSK bounds replaces $E_b/N_0$ by $\Delta_M E_b
 Setting $\Delta_M=1$ recovers (UB) and (FER) exactly.
 
 ```{r fig-qam, fig.cap="BEP union bounds for Gray-coded M-QAM (30 spectrum terms). Left: rate 1/2, varying M; dotted: uncoded references. Right: 256-QAM, all four rates; dot-dashed+markers: Monte Carlo for R=2/3 and R=3/4.", eval=is_html, out.width="100%"}
-knitr::include_graphics(file.path(fig_dir, "fig_qam.png"))
+knitr::include_graphics(file.path(fig_dir, "fig_qam.svg"))
 ```
 
 ```{=latex}
@@ -506,7 +507,7 @@ Branches partition into $\mathbf{E}$: START$\to\mathcal{S}$; $\mathbf{Q}$: $\mat
 $\mathbf{R}$: $\mathcal{S}\to$START.
 
 ```{r fig-statepartition, fig.cap="E/Q/R partition of the augmented trellis. The transfer function sums over all first-return paths from START to START.", eval=is_html, out.width="60%", fig.align="center"}
-knitr::include_graphics(file.path(fig_dir, "fig_statepartition.png"))
+knitr::include_graphics(file.path(fig_dir, "fig_statepartition.svg"))
 ```
 
 ```{=latex}
@@ -521,9 +522,9 @@ knitr::include_graphics(file.path(fig_dir, "fig_statepartition.png"))
   \draw[->,color=tuftered,bend left=25,very thick]
     ($(S.west)+(0,-0.48)$)to node[below,font=\small]{$\Rmat$}(start.east);
   \draw[->,color=tufteblue,very thick](S.north east)
-    to[out=55,in=-55,looseness=4]node[right,font=\small]{$\Qmat$}(S.south east);
+    to[out=55,in=-55,looseness=4]node[right,font=\small](Ql){$\Qmat$}(S.south east);
   \begin{scope}[on background layer]
-    \node[draw,rounded corners,dashed,inner sep=0.55cm,fit=(start)(S),fill=white]{};
+    \node[draw,rounded corners,dashed,inner sep=0.55cm,fit=(start)(S)(Ql),fill=white]{};
   \end{scope}
 \end{tikzpicture}
 \caption{$\Emat/\Qmat/\Rmat$ partition of the augmented trellis.}
