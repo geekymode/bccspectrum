@@ -434,7 +434,7 @@ Substituting $\Delta_M$ into the BPSK bounds replaces $E_b/N_0$ by $\Delta_M E_b
 Setting $\Delta_M=1$ recovers (UB) and (FER) exactly.
 
 ```{r fig-qam, fig.cap="BEP union bounds for Gray-coded M-QAM (30 spectrum terms). Left: rate 1/2, varying M; dotted: uncoded references. Right: 256-QAM, all four rates; dot-dashed+markers: Monte Carlo for R=2/3 and R=3/4.", eval=is_html, out.width="100%"}
-knitr::include_graphics(file.path(fig_dir, "fig_qam.png"))
+knitr::include_graphics(file.path(fig_dir, "fig_qam.svg"))
 ```
 
 ```{=latex}

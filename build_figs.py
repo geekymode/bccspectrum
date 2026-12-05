@@ -30,10 +30,29 @@ PREAMBLE = r"""\documentclass[tikz,border=2pt]{standalone}
 
 src = (HERE / "bcc_spectrum.Rmd").read_text()
 out = HERE / "fig_standalone"
+
+def compile_svg(name, body, preamble_extra=""):
+    with tempfile.TemporaryDirectory() as tmp:
+        t = pathlib.Path(tmp)
+        (t / "f.tex").write_text(PREAMBLE.replace(r"\begin{document}", preamble_extra + r"\begin{document}")
+                                 + r"\setlength{\linewidth}{19cm}" + "\n" + body + "\n\\end{document}\n")
+        r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "f.tex"], cwd=t, capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit(f"{name}: pdflatex failed\n{r.stdout[-1500:]}")
+        subprocess.run(["pdftocairo", "-svg", "f.pdf", str(out / f"{name}.svg")], cwd=t, check=True)
+    print("built", name)
+
+# M-QAM plot: the TikZ file is used as is (same data and layout as the PDF report);
+# only the canvas is transparent and the legend boxes take the page color.
+qam = (out / "fig_qam_tikz.tex").read_text()
+compile_svg("fig_qam", qam.replace("fill=white", "fill=tuftebg").replace(r"\textwidth", r"\linewidth"),
+            preamble_extra="\\usepackage{mathpazo}\n")
 for m in re.finditer(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", src, re.S):
     label = re.search(r"\\label\{(fig:[^}]+)\}", src[m.end():]).group(1)
     name = NAMES[label]
-    if name in ("fig_qam", "fig_berferfull"):   # data plots: keep the original PNGs, never regenerate
+    if name == "fig_berferfull":      # data plot: keep the original PNG, never regenerate
+        continue
+    if name == "fig_qam":             # data plot: built below from fig_standalone/fig_qam_tikz.tex
         continue
     body = m.group(0).replace("fill=white", "fill=tuftebg").replace(r"\textwidth", r"\linewidth")
     # Web version: legends go below the axes so they never cover the curves
