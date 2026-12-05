@@ -30,3 +30,7 @@
 @media (max-width: 760px) {
   #TOC { float: none; width: 100%; margin: 1rem 0 2rem; }
 }
+
+/* The Julia listing may run into the margin so that no line is clipped */
+#julia-program pre { width: 90%; }
+#julia-program pre > code { width: 100%; }

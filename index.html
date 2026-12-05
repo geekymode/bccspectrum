@@ -130,6 +130,9 @@ line-height: inherit;
 @media (max-width: 760px) {
 #TOC { float: none; width: 100%; margin: 1rem 0 2rem; }
 }
+
+#julia-program pre { width: 90%; }
+#julia-program pre > code { width: 100%; }
 </style>
 
 
@@ -157,7 +160,7 @@ line-height: inherit;
 <li><a href="#bounds-for-gray-coded-m-qam" id="toc-bounds-for-gray-coded-m-qam"><span class="toc-section-number">6</span> Bounds for Gray-Coded <span class="math inline">\(M\)</span>-QAM</a></li>
 <li><a href="#augmented-trellis-and-transfer-function" id="toc-augmented-trellis-and-transfer-function"><span class="toc-section-number">7</span> Augmented Trellis and Transfer Function</a></li>
 <li><a href="#computing-the-transfer-function" id="toc-computing-the-transfer-function"><span class="toc-section-number">8</span> Computing the Transfer Function</a></li>
-<li><a href="#pseudocode" id="toc-pseudocode"><span class="toc-section-number">9</span> Pseudocode</a></li>
+<li><a href="#julia-program" id="toc-julia-program"><span class="toc-section-number">9</span> Julia Program</a></li>
 <li><a href="#full-distance-spectrum-tables" id="toc-full-distance-spectrum-tables"><span class="toc-section-number">10</span> Full Distance Spectrum Tables</a></li>
 <li><a href="#complexity-and-correctness" id="toc-complexity-and-correctness"><span class="toc-section-number">11</span> Complexity and Correctness</a></li>
 <li><a href="#method-augmented-trellis-first-return-series" id="toc-method-augmented-trellis-first-return-series">Method: Augmented-Trellis First-Return Series</a></li>
@@ -199,7 +202,7 @@ puncture patterns. The standard <span class="citation">(<a href="#ref-ieee80211"
 and puncture matrices but does not cover performance analysis.</p>
 <p>This report gives the exact distance spectrum for each of the four standard rates.
 It derives union-bound BEP and FER curves and compares them with Monte Carlo
-simulation for QPSK and 256-QAM. The computation is described in pseudocode and
+simulation for QPSK and 256-QAM. The computation is given as a short Julia program and
 in three reference implementations (Python, Julia, C++). The source code is
 available at
 <a href="https://github.com/geekymode/bcc_spectrum" class="uri">https://github.com/geekymode/bcc_spectrum</a> <span class="citation">(<label for="tufte-mn-4" class="margin-toggle">&#8853;</label><input type="checkbox" id="tufte-mn-4" class="margin-toggle">geekymode 2024<span class="marginnote">geekymode. 2024. <span>“<span class="nocase">bcc_spectrum</span>: Distance Spectrum and Performance Bounds for <span>IEEE</span> 802.11 <span>BCC</span>.”</span> GitHub repository. <a href="https://github.com/geekymode/bcc_spectrum">https://github.com/geekymode/bcc_spectrum</a>.</span>)</span>.</p>
@@ -528,28 +531,66 @@ avoids matrix inversion <span class="citation">(<label for="tufte-mn-35" class="
 sparse polynomials <code>Dict[int→(count,weight)]</code>, combined multiply tracking both <span class="math inline">\(\alpha\)</span>
 and <span class="math inline">\(\beta\)</span> in one pass, and early termination when all terms exceed <span class="math inline">\(d_{\max}\)</span>.</p>
 </div>
-<div id="pseudocode" class="section level1" number="9">
-<h1><span class="header-section-number">9</span> Pseudocode</h1>
-<p><strong>Algorithm: First-Return Spectrum for Punctured BCC</strong></p>
-<p><strong>Input:</strong> Puncture mask <strong>p</strong> ∈ {0,1}^L, max distance d_max<br />
-<strong>Output:</strong> d_free, {α_d}, {β_d} for d ≤ d_max</p>
-<ol style="list-style-type: decimal">
-<li>For each augmented state (σ,φ) and u ∈ {0,1}:
-<ul>
-<li>Compute (σ′,φ′) and outputs (v⁽¹⁾, v⁽²⁾)</li>
-<li>d ← p_φ v⁽¹⁾ + p_{(φ+1) mod L} v⁽²⁾; pol ← {d ↦ (1,u)}</li>
-<li>Route pol to <strong>E</strong>, <strong>Q</strong>, or <strong>R</strong> based on src/dst vs. START</li>
-</ul></li>
-<li>x ← 0; term ← <strong>R</strong></li>
-<li>Repeat:
-<ul>
-<li>x += term; term ← <strong>Q</strong> · term (sparse, truncate at d_max)</li>
-<li>Until term = 0</li>
-</ul></li>
-<li>T ← <strong>E</strong>^⊤ x; remove T[0]</li>
-<li>d_free ← min(keys(T)); α_d ← T[d].count; β_d ← T[d].weight</li>
-</ol>
-<p><em>Note: The all-zero self-loop (START→START, u=0) is excluded.</em></p>
+<div id="julia-program" class="section level1" number="9">
+<h1><span class="header-section-number">9</span> Julia Program</h1>
+<p>The program below computes the spectrum for any puncture mask. It propagates,
+one trellis step at a time, the number of open paths and their input weight for
+every augmented state and distance, and collects the paths that return to START.
+The register is stored with the newest bit on top, so the generators appear as
+the octal constants <span class="math inline">\(133_8\)</span> and <span class="math inline">\(171_8\)</span>.</p>
+<pre class="julia"><code>const g₁, g₂ = 0o133, 0o171    # generators; top bit taps the current input
+parity(x) = count_ones(x) &amp; 1
+
+&quot;&quot;&quot;
+    spectrum(p; dmax = 30) -&gt; α, β
+
+Distance spectrum of the 802.11 BCC punctured with mask `p`
+(1 = send, 0 = delete). `α[d]` counts the first-return paths of output
+weight `d` and `β[d]` is their total input weight, for `d = 1:dmax`.
+&quot;&quot;&quot;
+function spectrum(p; dmax = 30)
+    Φ = length(p) ÷ 2           # trellis steps per puncture period
+    α, β = zeros(Int, dmax + 1), zeros(Int, dmax + 1)
+    # N[σ+1, φ+1, d+1]: open paths in state σ at phase φ with weight d
+    # W[σ+1, φ+1, d+1]: total input weight of those paths
+    N = zeros(Int, 64, Φ, dmax + 1)
+    W = zero(N)
+    N[1, 1, 1] = 1              # the empty path at START, (σ, φ) = (0, 0)
+    while any(!iszero, N)
+        N′, W′ = zero(N), zero(W)
+        for φ in 0:Φ-1, σ in 0:63, u in 0:1
+            r  = u &lt;&lt; 6 | σ     # input bit, then the six past bits
+            σ′ = r &gt;&gt; 1
+            φ′ = (φ + 1) % Φ
+            δ  = p[2φ+1] * parity(r &amp; g₁) + p[2φ+2] * parity(r &amp; g₂)
+            n  = @view N[σ+1, φ+1, 1:end-δ]
+            w  = @view W[σ+1, φ+1, 1:end-δ]
+            if (σ′, φ′) != (0, 0)            # the path stays open
+                N′[σ′+1, φ′+1, δ+1:end] .+= n
+                W′[σ′+1, φ′+1, δ+1:end] .+= w .+ u .* n
+            elseif (σ, φ) != (0, 0)          # the path returns to START
+                α[δ+1:end] .+= n
+                β[δ+1:end] .+= w .+ u .* n
+            end                              # all-zero self-loop: skipped
+        end
+        N, W = N′, W′
+    end
+    return α[2:end], β[2:end]
+end
+
+masks = [&quot;1/2&quot; =&gt; [1,1], &quot;2/3&quot; =&gt; [1,1,1,0], &quot;3/4&quot; =&gt; [1,1,1,0,0,1],
+         &quot;5/6&quot; =&gt; [1,1,1,0,0,1,1,0,0,1]]
+
+for (rate, p) in masks
+    α, β = spectrum(p)
+    d = findfirst(&gt;(0), α)
+    println(&quot;rate $rate:  d_free = $d,  α = $(α[d]),  β = $(β[d])&quot;)
+end</code></pre>
+<p>Output:</p>
+<pre><code>rate 1/2:  d_free = 10,  α = 11,  β = 36
+rate 2/3:  d_free = 6,  α = 1,  β = 3
+rate 3/4:  d_free = 5,  α = 8,  β = 42
+rate 5/6:  d_free = 4,  α = 14,  β = 92</code></pre>
 </div>
 <div id="full-distance-spectrum-tables" class="section level1" number="10">
 <h1><span class="header-section-number">10</span> Full Distance Spectrum Tables</h1>
